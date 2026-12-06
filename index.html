@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDNERD AI | Learn. Practice. Understand.</title>
+  <meta name="description" content="منصة MEDNERD AI التعليمية الطبية الذكية." />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E" />
+
+  <!-- الخطوط والأيقونات -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- التنسيقات الجديدة -->
+  <link rel="stylesheet" href="css/theme.css" />
+
+  <!-- الإعدادات وحارس الدخول (قبل رسم الصفحة) -->
+  <script src="js/core/config.js"></script>
+  <script src="js/core/auth-guard.js"></script>
+
+  <!-- مكتبات معالجة PDF والماركداون والتعقيم -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+  </script>
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+  <div class="app-shell">
+    <!-- القائمة الجانبية (Sidebar) -->
+    <aside id="appSidebar" class="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <div style="font-size:18px;font-weight:900;color:#fff;line-height:1.1;">MEDNERD AI</div>
+          <div style="font-size:11px;color:#5eead4;font-weight:700;">v2.0 Medical Suite</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">الأقسام الرئيسية</div>
+
+        <button class="nav-item active" data-cat="all" onclick="setCategory('all', this)">
+          <span><i class="fa-solid fa-grid-2" style="width:20px;"></i> جميع الأدوات</span>
+          <span class="nav-count" data-cat-count="all">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="study" onclick="setCategory('study', this)">
+          <span><i class="fa-solid fa-book-medical" style="width:20px;"></i> المذاكرة والفهم</span>
+          <span class="nav-count" data-cat-count="study">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="memory" onclick="setCategory('memory', this)">
+          <span><i class="fa-solid fa-brain" style="width:20px;"></i> الذاكرة والخرائط</span>
+          <span class="nav-count" data-cat-count="memory">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="clinical" onclick="setCategory('clinical', this)">
+          <span><i class="fa-solid fa-stethoscope" style="width:20px;"></i> التفكير السريري</span>
+          <span class="nav-count" data-cat-count="clinical">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="lab" onclick="setCategory('lab', this)">
+          <span><i class="fa-solid fa-flask-vial" style="width:20px;"></i> المختبر و ECG و ABG</span>
+          <span class="nav-count" data-cat-count="lab">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="exam" onclick="setCategory('exam', this)">
+          <span><i class="fa-solid fa-file-circle-check" style="width:20px;"></i> الامتحانات والألعاب</span>
+          <span class="nav-count" data-cat-count="exam">0</span>
+        </button>
+
+        <button class="nav-item" data-cat="science" onclick="setCategory('science', this)">
+          <span><i class="fa-solid fa-microscope" style="width:20px;"></i> البحث والتشريح</span>
+          <span class="nav-count" data-cat-count="science">0</span>
+        </button>
+
+        <div class="nav-section-label">روابط سريعة</div>
+        <a href="https://t.me/mednerd_M" target="_blank" rel="noopener" class="nav-item" style="text-decoration:none;">
+          <span><i class="fa-brands fa-telegram" style="width:20px;color:#38bdf8;"></i> قناة MEDNERD</span>
+        </a>
+        <a href="admin.html" class="nav-item" style="text-decoration:none;">
+          <span><i class="fa-solid fa-shield-halved" style="width:20px;color:#fbbf24;"></i> لوحة الأدمن</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div style="overflow:hidden;">
+            <div id="sidebarUserName" style="font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">طالب MEDNERD</div>
+            <div id="sidebarUserEmail" style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          </div>
+          <button type="button" onclick="window.MEDNERD_AUTH && window.MEDNERD_AUTH.logout()" title="تسجيل الخروج" style="background:rgba(220,38,38,0.2);color:#fca5a5;border:1px solid rgba(220,38,38,0.35);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:800;">
+            خروج
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="app-main">
+      <!-- الشريط العلوي -->
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;">
+          <button type="button" class="icon-btn mobile-menu-btn" onclick="toggleSidebar()" aria-label="القائمة">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="topbar-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" oninput="filterTools()" placeholder="ابحث عن أي أداة (ECG, ABG, Flashcards, تشريح, PDF)..." />
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="langToggleBtn" onclick="toggleLang()" title="تبديل اللغة">EN</button>
+          <button type="button" class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">
+            <i id="themeIcon" class="fa-solid fa-moon"></i>
+          </button>
+          <button type="button" class="api-status-pill" onclick="openApiKeyModal()">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="apiKeyStatusText">لم يتم إدخال مفتاح API</span>
+            <i class="fa-solid fa-key"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- مساحة العرض -->
+      <main class="content-wrap">
+        <section class="hero-banner">
+          <div>
+            <h1>Learn. Practice. Understand.</h1>
+            <p>منظومة MEDNERD AI الطبية الذكية — اختر الأداة المناسبة من الأقسام أو ابحث عنها مباشرة، وابدأ المذاكرة والتدريب السريري.</p>
+          </div>
+          <button type="button" class="btn-primary" style="background:#ffffff;color:#0b1623;" onclick="openApiKeyModal()">
+            <i class="fa-solid fa-key"></i> إعداد مفتاح Gemini API
+          </button>
+        </section>
+
+        <!-- شبكة الأدوات -->
+        <div id="toolsContainer"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- نافذة مساحة العمل للأدوات -->
+  <div id="workspaceModal" class="workspace-modal" style="display:none;" role="dialog" aria-modal="true">
+    <div class="workspace-card">
+      <div class="workspace-header">
+        <div>
+          <h2 id="modalToolTitle"></h2>
+          <p id="modalToolSubtitle"></p>
+        </div>
+        <button type="button" class="close-btn" onclick="closeWorkspace()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="workspace-body" id="workspaceBodyContent"></div>
+    </div>
+  </div>
+
+  <!-- نافذة إعداد مفتاح Gemini API -->
+  <div id="apiKeyModal" class="workspace-modal" style="display:none;" role="dialog" aria-modal="true">
+    <div class="workspace-card" style="max-width:540px;">
+      <div class="workspace-header">
+        <div>
+          <h2>إعداد مفتاح Google Gemini API</h2>
+          <p>يعمل المفتاح مباشرة من متصفحك دون حفظه على أي خادم</p>
+        </div>
+        <button type="button" class="close-btn" onclick="closeApiKeyModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="workspace-body">
+        <div id="maskedKeyBanner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--brand-soft);font-size:13.5px;">
+          المفتاح الحالي: <b id="maskedKeyText" style="font-family:monospace;" dir="ltr"></b>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="apiKeyInput">مفتاح Gemini API (يبدأ بـ AIza...):</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="apiKeyInput" class="form-input" dir="ltr" placeholder="أدخل المفتاح هنا..." />
+            <button type="button" class="btn-secondary" onclick="toggleApiKeyVisibility()"><i class="fa-solid fa-eye"></i></button>
+          </div>
+          <small style="display:block;margin-top:6px;color:var(--text-muted);font-size:12px;">
+            احصل عليه مجاناً من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--brand);font-weight:800;">Google AI Studio</a>.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="apiModelInput">النموذج (اختياري):</label>
+          <input type="text" id="apiModelInput" class="form-input" dir="ltr" placeholder="gemini-2.5-flash (الافتراضي)" />
+        </div>
+
+        <div class="toolbar-actions" style="margin-bottom:12px;">
+          <button type="button" class="btn-primary" style="flex:1;" onclick="saveApiKey(false)">حفظ للجلسة فقط</button>
+          <button type="button" class="btn-secondary" style="flex:1;" onclick="saveApiKey(true)">حفظ في المتصفح</button>
+        </div>
+
+        <div class="toolbar-actions" style="margin-bottom:12px;">
+          <button type="button" class="btn-secondary" style="flex:1;" onclick="testApiConnection()">التحقق من الاتصال</button>
+          <button type="button" class="btn-secondary" style="border-color:var(--danger);color:var(--danger);" onclick="clearApiKey()">فصل المفتاح</button>
+        </div>
+
+        <div id="connectionTestResult" style="font-size:13.5px;font-weight:800;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ملفات النواة الأساسية -->
+  <script src="js/core/api.js"></script>
+  <script src="js/core/ui.js"></script>
+
+  <!-- ملفات الأدوات المفصولة (كل مجموعة في ملف مستقل) -->
+  <script src="js/tools/study-tools.js"></script>
+  <script src="js/tools/memory-tools.js"></script>
+  <script src="js/tools/clinical-tools.js"></script>
+  <script src="js/tools/lab-tools.js"></script>
+  <script src="js/tools/exam-tools.js"></script>
+  <script src="js/tools/research-tools.js"></script>
+</body>
+</html>
