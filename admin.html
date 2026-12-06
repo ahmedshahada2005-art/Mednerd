@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDNERD AI | لوحة تحكم الأدمن</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/core/config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at top right, #0f2942, #09131f 55%, #04080f);
+      min-height: 100vh;
+      color: #f8fafc;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(20, 184, 166, 0.22);
+    }
+    .input-field {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.2s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #14b8a6;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #14b8a6, #0891b2);
+      color: #041019;
+      border-color: transparent;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+
+  <!-- شاشة قفل الأدمن -->
+  <div id="adminLockScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl">
+    <div class="glass-card w-full max-w-md rounded-3xl p-7 shadow-2xl text-center">
+      <div class="w-16 h-16 rounded-2xl bg-teal-500/15 border border-teal-500/40 flex items-center justify-center mx-auto mb-4 text-3xl">
+        🛡️
+      </div>
+      <h1 class="text-2xl font-black text-white mb-1">بوابة الأدمن - MEDNERD AI</h1>
+      <p class="text-xs text-slate-400 mb-6">أدخل رمز الأدمن للتحقق من السيرفر وإدارة المسجلين وأكواد التفعيل</p>
+
+      <form id="adminPinForm" class="space-y-4">
+        <input
+          type="password"
+          id="adminPinInput"
+          placeholder="رمز الأدمن السري..."
+          required
+          class="input-field w-full rounded-xl px-4 py-3 text-center text-lg font-bold text-white tracking-widest placeholder-slate-500"
+        />
+        <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-400"></p>
+        <button
+          type="submit"
+          id="unlockBtn"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-400 hover:to-cyan-500 text-slate-950 font-black text-sm shadow-lg shadow-teal-500/25 transition"
+        >
+          فتح لوحة التحكم
+        </button>
+      </form>
+      <a href="index.html" class="inline-block mt-5 text-xs text-slate-400 hover:text-teal-400 transition">
+        ← العودة إلى المنصة الرئيسية
+      </a>
+    </div>
+  </div>
+
+  <!-- محتوى لوحة التحكم -->
+  <div id="adminDashboard" class="max-w-7xl mx-auto hidden">
+    <!-- الهيدر -->
+    <header class="glass-card rounded-3xl p-5 md:p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+          M
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl md:text-2xl font-black text-white">لوحة تحكم الأدمن - MEDNERD AI</h1>
+            <span id="syncBadge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
+              متصل بالسيرفر
+            </span>
+          </div>
+          <p id="statLastSync" class="text-xs text-slate-400 mt-0.5">إدارة المسجلين وأكواد التفعيل لمرة واحدة</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          onclick="fetchDashboardData()"
+          id="refreshBtn"
+          class="px-4 py-2.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 text-teal-200 text-xs font-bold transition"
+        >
+          تحديث البيانات
+        </button>
+        <button
+          onclick="exportUsersCSV()"
+          class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 transition"
+        >
+          تصدير Excel (CSV)
+        </button>
+        <a
+          href="index.html"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition"
+        >
+          المنصة الرئيسية
+        </a>
+        <button
+          onclick="lockAdmin()"
+          class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition"
+        >
+          خروج
+        </button>
+      </div>
+    </header>
+
+    <!-- بطاقات الإحصائيات -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="glass-card rounded-2xl p-5">
+        <span class="text-xs font-bold text-slate-400">إجمالي المسجلين</span>
+        <div id="statTotalUsers" class="text-3xl font-black text-white mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <span class="text-xs font-bold text-slate-400">أكواد متاحة (غير مستخدمة)</span>
+        <div id="statUnusedCodes" class="text-3xl font-black text-teal-400 mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <span class="text-xs font-bold text-slate-400">أكواد مستخدمة (مُفعّلة)</span>
+        <div id="statUsedCodes" class="text-3xl font-black text-emerald-400 mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <span class="text-xs font-bold text-slate-400">أكواد ملغاة</span>
+        <div id="statRevokedCodes" class="text-3xl font-black text-rose-400 mt-1">0</div>
+      </div>
+    </section>
+
+    <!-- التبويبات -->
+    <div class="flex gap-2.5 mb-5">
+      <button id="tabUsersBtn" onclick="switchTab('users')" class="tab-btn active px-5 py-2.5 rounded-xl border border-slate-700 text-xs font-black transition">
+        المستخدمون المسجلون
+      </button>
+      <button id="tabCodesBtn" onclick="switchTab('codes')" class="tab-btn px-5 py-2.5 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-300 text-xs font-black transition">
+        أكواد التفعيل (لمرة واحدة)
+      </button>
+    </div>
+
+    <!-- قسم 1: المستخدمون -->
+    <div id="sectionUsers">
+      <section class="glass-card rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="text"
+          id="searchInput"
+          oninput="renderUsersTable()"
+          placeholder="ابحث بالاسم، البريد الإلكتروني، الكلية، أو كود التفعيل..."
+          class="input-field flex-1 min-w-[240px] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400"
+        />
+        <select id="filterRole" onchange="renderUsersTable()" class="input-field rounded-xl px-3.5 py-2.5 text-xs font-bold text-white">
+          <option value="all" class="bg-slate-900">كل الصفات</option>
+          <option value="student" class="bg-slate-900">طالب</option>
+          <option value="doctor" class="bg-slate-900">طبيب</option>
+          <option value="instructor" class="bg-slate-900">محاضر جامعي</option>
+          <option value="teacher" class="bg-slate-900">معلم</option>
+        </select>
+      </section>
+
+      <section class="glass-card rounded-3xl overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-sm">
+            <thead class="bg-slate-900/90 text-slate-300 text-xs border-b border-slate-800">
+              <tr>
+                <th class="py-3.5 px-4 font-bold">#</th>
+                <th class="py-3.5 px-4 font-bold">الاسم</th>
+                <th class="py-3.5 px-4 font-bold">بريد Google</th>
+                <th class="py-3.5 px-4 font-bold">الكلية / البلد</th>
+                <th class="py-3.5 px-4 font-bold">الصفة</th>
+                <th class="py-3.5 px-4 font-bold">كود التفعيل</th>
+                <th class="py-3.5 px-4 font-bold">التاريخ</th>
+                <th class="py-3.5 px-4 font-bold">الجهاز</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-800/70 text-slate-200">
+              <tr><td colspan="8" class="py-10 text-center text-slate-400">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- قسم 2: أكواد التفعيل لمرة واحدة -->
+    <div id="sectionCodes" class="hidden">
+      <section class="glass-card rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-300">توليد أكواد جديدة (لمرة واحدة):</span>
+          <button onclick="generateCodes(1)" class="px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-black transition">+ 1 كود</button>
+          <button onclick="generateCodes(5)" class="px-3.5 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-200 text-xs font-bold transition">+ 5 أكواد</button>
+          <button onclick="generateCodes(10)" class="px-3.5 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-200 text-xs font-bold transition">+ 10 أكواد</button>
+          <button onclick="generateCodes(20)" class="px-3.5 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-200 text-xs font-bold transition">+ 20 كود</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterCodeStatus" onchange="renderCodesTable()" class="input-field rounded-xl px-3 py-2 text-xs font-bold text-white">
+            <option value="all" class="bg-slate-900">كل الأكواد</option>
+            <option value="unused" class="bg-slate-900">متاح (غير مستخدم)</option>
+            <option value="used" class="bg-slate-900">مستخدم</option>
+            <option value="revoked" class="bg-slate-900">ملغى</option>
+          </select>
+          <button onclick="copyAllUnusedCodes()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 text-xs font-bold transition">
+            نسخ كل المتاح
+          </button>
+        </div>
+      </section>
+
+      <section class="glass-card rounded-3xl overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-sm">
+            <thead class="bg-slate-900/90 text-slate-300 text-xs border-b border-slate-800">
+              <tr>
+                <th class="py-3.5 px-4 font-bold">#</th>
+                <th class="py-3.5 px-4 font-bold">كود التفعيل</th>
+                <th class="py-3.5 px-4 font-bold">الحالة</th>
+                <th class="py-3.5 px-4 font-bold">مرتبط بالبريد</th>
+                <th class="py-3.5 px-4 font-bold">تاريخ التفعيل</th>
+                <th class="py-3.5 px-4 font-bold">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="codesTableBody" class="divide-y divide-slate-800/70 text-slate-200">
+              <tr><td colspan="6" class="py-10 text-center text-slate-400">لا توجد أكواد بعد.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const CFG = window.MEDNERD_CONFIG || {};
+    const API_URL = CFG.CLOUD_SHEET_API || "";
+    const SESSION_PIN_KEY = "mednerd_admin_pin_session";
+
+    let allUsers = [];
+    let allCodes = [];
+
+    const ROLE_LABELS = {
+      student: "طالب",
+      doctor: "طبيب",
+      instructor: "محاضر جامعي",
+      teacher: "معلم"
+    };
+
+    function getAdminPin() {
+      return sessionStorage.getItem(SESSION_PIN_KEY) || "";
+    }
+
+    async function postAdmin(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, adminPin: payload.adminPin || getAdminPin() })
+      });
+      return res.json();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (getAdminPin()) {
+        document.getElementById("adminLockScreen").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        fetchDashboardData();
+      }
+
+      document.getElementById("adminPinForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pin = document.getElementById("adminPinInput").value.trim();
+        const errEl = document.getElementById("pinErrorMsg");
+        const btn = document.getElementById("unlockBtn");
+
+        errEl.classList.add("hidden");
+        btn.disabled = true;
+        btn.textContent = "جارٍ التحقق من السيرفر...";
+
+        try {
+          const data = await postAdmin({ action: "admin_dashboard_data", adminPin: pin });
+          if (!data.ok) {
+            errEl.textContent = data.error || "رمز الأدمن غير صحيح.";
+            errEl.classList.remove("hidden");
+            btn.disabled = false;
+            btn.textContent = "فتح لوحة التحكم";
+            return;
+          }
+          sessionStorage.setItem(SESSION_PIN_KEY, pin);
+          allUsers = (data.users || []).slice().reverse();
+          allCodes = (data.codes || []).slice().reverse();
+          document.getElementById("adminLockScreen").classList.add("hidden");
+          document.getElementById("adminDashboard").classList.remove("hidden");
+          updateUI();
+        } catch (err) {
+          errEl.textContent = "تعذر الاتصال بالسيرفر. تحقق من رابط Google Apps Script.";
+          errEl.classList.remove("hidden");
+          btn.disabled = false;
+          btn.textContent = "فتح لوحة التحكم";
+        }
+      });
+    });
+
+    function lockAdmin() {
+      sessionStorage.removeItem(SESSION_PIN_KEY);
+      window.location.reload();
+    }
+
+    function switchTab(tab) {
+      const isUsers = tab === "users";
+      document.getElementById("sectionUsers").classList.toggle("hidden", !isUsers);
+      document.getElementById("sectionCodes").classList.toggle("hidden", isUsers);
+      document.getElementById("tabUsersBtn").classList.toggle("active", isUsers);
+      document.getElementById("tabCodesBtn").classList.toggle("active", !isUsers);
+    }
+
+    async function fetchDashboardData() {
+      const btn = document.getElementById("refreshBtn");
+      if (btn) btn.textContent = "جارٍ التحديث...";
+      try {
+        const data = await postAdmin({ action: "admin_dashboard_data" });
+        if (!data.ok) {
+          alert(data.error || "انتهت الجلسة.");
+          lockAdmin();
+          return;
+        }
+        allUsers = (data.users || []).slice().reverse();
+        allCodes = (data.codes || []).slice().reverse();
+        document.getElementById("statLastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG");
+        updateUI();
+      } catch (err) {
+        alert("تعذر تحديث البيانات من السيرفر.");
+      } finally {
+        if (btn) btn.textContent = "تحديث البيانات";
+      }
+    }
+
+    function updateUI() {
+      document.getElementById("statTotalUsers").textContent = allUsers.length;
+      document.getElementById("statUnusedCodes").textContent = allCodes.filter(c => c.status === "unused").length;
+      document.getElementById("statUsedCodes").textContent = allCodes.filter(c => c.status === "used").length;
+      document.getElementById("statRevokedCodes").textContent = allCodes.filter(c => c.status === "revoked").length;
+      renderUsersTable();
+      renderCodesTable();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatDate(d) {
+      if (!d) return "—";
+      const parsed = new Date(d);
+      if (isNaN(parsed.getTime())) return escapeHtml(d);
+      return parsed.toLocaleString("ar-EG", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderUsersTable() {
+      const tbody = document.getElementById("usersTableBody");
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const roleFilter = document.getElementById("filterRole").value;
+
+      const filtered = allUsers.filter(u => {
+        const matchesQ =
+          !q ||
+          (u.name || "").toLowerCase().includes(q) ||
+          (u.email || "").toLowerCase().includes(q) ||
+          (u.faculty || "").toLowerCase().includes(q) ||
+          (u.accessCode || "").toLowerCase().includes(q);
+        const matchesRole = roleFilter === "all" || u.role === roleFilter;
+        return matchesQ && matchesRole;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">لا يوجد مستخدمون مطابقون.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((u, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-4 font-extrabold text-white">${escapeHtml(u.name)}</td>
+          <td class="py-3 px-4 text-teal-300 font-mono text-xs">${escapeHtml(u.email)}</td>
+          <td class="py-3 px-4 text-xs">${escapeHtml(u.faculty || "—")} <span class="text-slate-400">(${escapeHtml(u.country || "سوريا")})</span></td>
+          <td class="py-3 px-4 text-xs">${ROLE_LABELS[u.role] || escapeHtml(u.role)}</td>
+          <td class="py-3 px-4 font-mono text-xs text-amber-300">${escapeHtml(u.accessCode || "—")}</td>
+          <td class="py-3 px-4 text-xs text-slate-400">${formatDate(u.date)}</td>
+          <td class="py-3 px-4">
+            ${u.deviceId
+              ? `<button onclick="unbindDevice('${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold">فك قفل الجهاز</button>`
+              : `<span class="text-[11px] text-slate-500">غير مقفل</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCodesTable() {
+      const tbody = document.getElementById("codesTableBody");
+      const statusFilter = document.getElementById("filterCodeStatus").value;
+      const filtered = allCodes.filter(c => statusFilter === "all" || c.status === statusFilter);
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">لا توجد أكواد في هذا القسم.</td></tr>`;
+        return;
+      }
+
+      const badge = (st) => {
+        if (st === "unused") return `<span class="px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 text-xs font-bold">متاح</span>`;
+        if (st === "used") return `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold">مستخدم</span>`;
+        return `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold">ملغى</span>`;
+      };
+
+      tbody.innerHTML = filtered.map((c, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-4 font-mono font-black text-white tracking-wider">${escapeHtml(c.code)}</td>
+          <td class="py-3 px-4">${badge(c.status)}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-300">${escapeHtml(c.boundEmail || "—")}</td>
+          <td class="py-3 px-4 text-xs text-slate-400">${formatDate(c.activatedAt)}</td>
+          <td class="py-3 px-4 flex gap-2">
+            <button onclick="copyText('${escapeHtml(c.code)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold">نسخ</button>
+            ${c.status === "unused"
+              ? `<button onclick="revokeCode('${escapeHtml(c.code)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold">إلغاء</button>`
+              : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function generateCodes(count) {
+      try {
+        const data = await postAdmin({ action: "admin_generate_codes", count });
+        if (!data.ok) return alert(data.error || "تعذر توليد الأكواد.");
+        await fetchDashboardData();
+        alert(`تم توليد ${data.generated.length} كود تفعيل لمرة واحدة بنجاح.`);
+      } catch (err) {
+        alert("خطأ أثناء توليد الأكواد.");
+      }
+    }
+
+    async function revokeCode(code) {
+      if (!confirm(`هل تريد إلغاء الكود ${code} نهائياً؟`)) return;
+      const data = await postAdmin({ action: "admin_revoke_code", code });
+      if (data.ok) fetchDashboardData();
+      else alert(data.error || "تعذر إلغاء الكود.");
+    }
+
+    async function unbindDevice(email) {
+      if (!confirm(`هل تريد فك ارتباط الجهاز عن الحساب ${email}؟`)) return;
+      const data = await postAdmin({ action: "admin_unbind_device", email });
+      if (data.ok) {
+        alert("تم فك قفل الجهاز بنجاح.");
+        fetchDashboardData();
+      } else {
+        alert(data.error || "تعذر فك القفل.");
+      }
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => alert("تم نسخ الكود: " + txt));
+    }
+
+    function copyAllUnusedCodes() {
+      const unused = allCodes.filter(c => c.status === "unused").map(c => c.code);
+      if (!unused.length) return alert("لا توجد أكواد متاحة للنسخ.");
+      navigator.clipboard.writeText(unused.join("\n")).then(() => alert(`تم نسخ ${unused.length} كود متاح.`));
+    }
+
+    function exportUsersCSV() {
+      if (!allUsers.length) return alert("لا توجد بيانات لتصديرها.");
+      const headers = ["الاسم", "البريد الإلكتروني", "الكلية", "البلد", "الصفة", "كود التفعيل", "تاريخ التسجيل"];
+      const rows = allUsers.map(u => [u.name, u.email, u.faculty, u.country, ROLE_LABELS[u.role] || u.role, u.accessCode, u.date]);
+      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(c => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `mednerd_users_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
