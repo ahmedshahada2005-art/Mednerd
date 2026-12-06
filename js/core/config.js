@@ -3,7 +3,7 @@
    ========================================================================== */
 window.MEDNERD_CONFIG = {
   // 1. رابط Google Apps Script (Web App) بعد نشر Code.gs الجديد
-CLOUD_SHEET_API: "https://script.google.com/macros/s/AKfycbxFznXZ46FBKqM3Dajhn4LD8pAcfke4EMwGFyYN-CVQ0ypEKCxQM_xsMwoeyjiO6SPrUA/exec",
+CLOUD_SHEET_API: "https://script.google.com/macros/s/AKfycbyvjXCzPQXJOViiRRvK48KmGQgho8bKFJaKLewx9DBeq92wXEBnw3TpA7tGcOEy25U6Cg/exec",
 
   // 2. معرّف Google OAuth Client ID (من Google Cloud Console)
 GOOGLE_CLIENT_ID: "766784921516-d3kph7bnu8gt6igibl8d7hjr83drlm75.apps.googleusercontent.com",
