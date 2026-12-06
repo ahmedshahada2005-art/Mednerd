@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDNERD AI | تسجيل الدخول والتفعيل</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/core/config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at top right, #0f2942, #09131f 55%, #04080f);
+      min-height: 100vh;
+      color: #f8fafc;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(20, 184, 166, 0.25);
+    }
+    .input-field {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.2s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #14b8a6;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+  <main class="glass-card w-full max-w-md rounded-3xl p-7 shadow-2xl">
+    <!-- الهوية -->
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-black text-2xl mx-auto mb-3 shadow-lg shadow-teal-500/25">
+        M
+      </div>
+      <h1 class="text-2xl font-black text-white">منصة MEDNERD AI</h1>
+      <p class="text-xs text-slate-400 mt-1">سجّل دخولك بحساب Google لتلقي كود التحقق وتفعيل حسابك</p>
+    </div>
+
+    <!-- رسائل الحالة -->
+    <div id="statusBox" class="hidden mb-4 rounded-xl p-3 text-xs font-bold text-center"></div>
+
+    <!-- الخطوة 1: تسجيل الدخول بحساب Google -->
+    <section id="step1Google" class="space-y-4">
+      <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-300 leading-relaxed">
+        <p class="font-bold text-teal-400 mb-1">خطوات التفعيل لأول مرة:</p>
+        <ol class="list-decimal list-inside space-y-1 text-slate-300">
+          <li>اضغط على زر تسجيل الدخول بحساب Google.</li>
+          <li>سيصلك كود تحقق (6 أرقام) مباشرة إلى بريدك الإلكتروني.</li>
+          <li>أدخل كود الإيميل + كود التفعيل (لمرة واحدة) لفتح المنصة.</li>
+        </ol>
+      </div>
+
+      <div id="googleBtnWrap" class="flex justify-center py-2"></div>
+
+      <div id="clientIdWarning" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/40 p-3 text-xs text-amber-200 text-center">
+        تنبيه للأدمن: يرجى وضع <b>GOOGLE_CLIENT_ID</b> الصحيح داخل ملف <code>js/core/config.js</code> لتفعيل زر Google.
+      </div>
+    </section>
+
+    <!-- الخطوة 2: إدخال كود الإيميل + كود التفعيل لمرة واحدة + بيانات الطالب -->
+    <section id="step2Verify" class="hidden space-y-4">
+      <div class="flex items-center justify-between rounded-xl bg-teal-500/10 border border-teal-500/30 px-3.5 py-2.5 text-xs">
+        <div>
+          <div id="gUserName" class="font-extrabold text-white"></div>
+          <div id="gUserEmail" class="text-teal-300 font-mono text-[11px]"></div>
+        </div>
+        <button type="button" onclick="resetToStep1()" class="text-slate-400 hover:text-rose-400 font-bold">
+          تغيير الحساب
+        </button>
+      </div>
+
+      <form id="verifyForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">كود التحقق المرسل إلى إيميلك (6 أرقام)</label>
+          <input
+            type="text"
+            id="otpInput"
+            maxlength="6"
+            required
+            placeholder="مثال: 482910"
+            class="input-field w-full rounded-xl px-4 py-2.5 text-center text-base font-black tracking-widest text-white"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">كود التفعيل (صالح لمرة واحدة فقط)</label>
+          <input
+            type="text"
+            id="accessCodeInput"
+            required
+            placeholder="MN-XXXX-XXXX"
+            class="input-field w-full rounded-xl px-4 py-2.5 text-center text-sm font-black uppercase tracking-wider text-teal-300"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">الكلية / التخصص</label>
+            <input
+              type="text"
+              id="facultyInput"
+              required
+              placeholder="الطب البشري / الصيدلة..."
+              class="input-field w-full rounded-xl px-3 py-2 text-xs text-white"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">البلد</label>
+            <input
+              type="text"
+              id="countryInput"
+              value="سوريا"
+              required
+              class="input-field w-full rounded-xl px-3 py-2 text-xs text-white"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">الصفة</label>
+            <select id="roleInput" class="input-field w-full rounded-xl px-3 py-2 text-xs text-white">
+              <option value="student" class="bg-slate-900">طالب</option>
+              <option value="doctor" class="bg-slate-900">طبيب</option>
+              <option value="instructor" class="bg-slate-900">محاضر جامعي</option>
+              <option value="teacher" class="bg-slate-900">معلم</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">المرحلة</label>
+            <select id="levelInput" class="input-field w-full rounded-xl px-3 py-2 text-xs text-white">
+              <option value="university" class="bg-slate-900">جامعي</option>
+              <option value="secondary" class="bg-slate-900">ثانوي</option>
+              <option value="prep" class="bg-slate-900">إعدادي</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="activateBtn"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-400 hover:to-cyan-500 text-slate-950 font-black text-sm shadow-lg shadow-teal-500/25 transition"
+        >
+          تأكيد وتفعيل الحساب
+        </button>
+
+        <button
+          type="button"
+          id="resendOtpBtn"
+          onclick="resendEmailOtp()"
+          class="w-full py-2 text-xs font-bold text-slate-400 hover:text-teal-300 transition"
+        >
+          لم يصلك الكود؟ إعادة إرسال كود الإيميل
+        </button>
+      </form>
+    </section>
+
+    <!-- تذييل الدعم -->
+    <footer class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+      <a id="supportLink" href="https://t.me/drshhada" target="_blank" rel="noopener" class="hover:text-teal-400 transition">
+        تواصل للحصول على كود تفعيل
+      </a>
+      <a href="admin.html" class="hover:text-teal-400 transition">بوابة الأدمن</a>
+    </footer>
+  </main>
+
+  <script>
+    const CFG = window.MEDNERD_CONFIG || {};
+    const API_URL = CFG.CLOUD_SHEET_API || "";
+    const CLIENT_ID = CFG.GOOGLE_CLIENT_ID || "";
+    const STORAGE = CFG.STORAGE || { AUTH_USER: "mednerd_auth_user", DEVICE_ID: "mednerd_device_id" };
+
+    let googleUser = { name: "", email: "" };
+
+    // إذا كان الطالب مسجلاً مسبقاً -> توجيه مباشر للمنصة
+    (function checkExistingSession() {
+      try {
+        const auth = JSON.parse(localStorage.getItem(STORAGE.AUTH_USER) || "null");
+        if (auth && auth.loggedIn && auth.email) {
+          window.location.replace("index.html");
+        }
+      } catch (_) {}
+    })();
+
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem(STORAGE.DEVICE_ID);
+      if (!id) {
+        id = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(STORAGE.DEVICE_ID, id);
+      }
+      return id;
+    }
+
+    function getDeviceInfo() {
+      return (navigator.platform || "Web") + " | " + (navigator.userAgent || "").slice(0, 70);
+    }
+
+    function showStatus(msg, type = "info") {
+      const box = document.getElementById("statusBox");
+      box.classList.remove("hidden", "bg-teal-500/15", "text-teal-300", "border-teal-500/30", "bg-rose-500/15", "text-rose-300", "border-rose-500/30", "bg-slate-800", "text-slate-200");
+      box.classList.add("border");
+      if (type === "error") {
+        box.classList.add("bg-rose-500/15", "text-rose-300", "border-rose-500/30");
+      } else if (type === "success") {
+        box.classList.add("bg-teal-500/15", "text-teal-300", "border-teal-500/30");
+      } else {
+        box.classList.add("bg-slate-800", "text-slate-200", "border-slate-700");
+      }
+      box.textContent = msg;
+    }
+
+    function decodeJwtPayload(token) {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function handleGoogleCredential(response) {
+      try {
+        const payload = decodeJwtPayload(response.credential);
+        googleUser = {
+          name: payload.name || payload.email.split("@")[0],
+          email: (payload.email || "").toLowerCase()
+        };
+        await sendOtpForGoogleUser();
+      } catch (err) {
+        showStatus("تعذر قراءة بيانات حساب Google. حاول مرة أخرى.", "error");
+      }
+    }
+
+    async function sendOtpForGoogleUser() {
+      showStatus("جارٍ التحقق من الحساب وإرسال كود التحقق إلى بريدك...", "info");
+      try {
+        const data = await postApi({
+          action: "google_send_otp",
+          email: googleUser.email,
+          name: googleUser.name,
+          deviceId: getOrCreateDeviceId()
+        });
+
+        if (!data.ok) {
+          showStatus(data.error || "تعذر إكمال العملية.", "error");
+          return;
+        }
+
+        if (data.alreadyActivated && data.user) {
+          saveSessionAndEnter(data.user);
+          return;
+        }
+
+        document.getElementById("gUserName").textContent = googleUser.name;
+        document.getElementById("gUserEmail").textContent = googleUser.email;
+        document.getElementById("step1Google").classList.add("hidden");
+        document.getElementById("step2Verify").classList.remove("hidden");
+        showStatus(data.message || "تم إرسال كود التحقق إلى بريدك الإلكتروني.", "success");
+      } catch (err) {
+        showStatus("فشل الاتصال بالسيرفر. تحقق من الإنترنت ورابط Google Apps Script.", "error");
+      }
+    }
+
+    function resendEmailOtp() {
+      if (googleUser.email) sendOtpForGoogleUser();
+    }
+
+    function resetToStep1() {
+      googleUser = { name: "", email: "" };
+      document.getElementById("step2Verify").classList.add("hidden");
+      document.getElementById("step1Google").classList.remove("hidden");
+      document.getElementById("statusBox").classList.add("hidden");
+    }
+
+    function saveSessionAndEnter(user) {
+      localStorage.setItem(
+        STORAGE.AUTH_USER,
+        JSON.stringify({
+          loggedIn: true,
+          name: user.name,
+          email: user.email,
+          faculty: user.faculty || "",
+          country: user.country || "سوريا",
+          level: user.level || "university",
+          role: user.role || "student",
+          provider: "google",
+          loginAt: new Date().toISOString()
+        })
+      );
+      showStatus("تم التفعيل بنجاح! جارٍ تحويلك إلى المنصة...", "success");
+      setTimeout(() => window.location.replace("index.html"), 700);
+    }
+
+    document.getElementById("verifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("activateBtn");
+      btn.disabled = true;
+      btn.textContent = "جارٍ التحقق والتفعيل...";
+
+      try {
+        const data = await postApi({
+          action: "verify_and_activate",
+          name: googleUser.name,
+          email: googleUser.email,
+          otp: document.getElementById("otpInput").value.trim(),
+          accessCode: document.getElementById("accessCodeInput").value.trim().toUpperCase(),
+          faculty: document.getElementById("facultyInput").value.trim(),
+          country: document.getElementById("countryInput").value.trim(),
+          role: document.getElementById("roleInput").value,
+          level: document.getElementById("levelInput").value,
+          deviceId: getOrCreateDeviceId(),
+          deviceInfo: getDeviceInfo()
+        });
+
+        if (!data.ok) {
+          showStatus(data.error || "بيانات التفعيل غير صحيحة.", "error");
+          btn.disabled = false;
+          btn.textContent = "تأكيد وتفعيل الحساب";
+          return;
+        }
+
+        saveSessionAndEnter(data.user);
+      } catch (err) {
+        showStatus("تعذر الاتصال بالسيرفر أثناء التفعيل.", "error");
+        btn.disabled = false;
+        btn.textContent = "تأكيد وتفعيل الحساب";
+      }
+    });
+
+    window.addEventListener("load", () => {
+      if (CFG.TELEGRAM_SUPPORT) {
+        document.getElementById("supportLink").href = CFG.TELEGRAM_SUPPORT;
+      }
+      if (!CLIENT_ID || CLIENT_ID.includes("PUT_YOUR_GOOGLE_CLIENT_ID")) {
+        document.getElementById("clientIdWarning").classList.remove("hidden");
+        return;
+      }
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: CLIENT_ID,
+          callback: handleGoogleCredential
+        });
+        google.accounts.id.renderButton(document.getElementById("googleBtnWrap"), {
+          theme: "filled_black",
+          size: "large",
+          shape: "pill",
+          width: 300,
+          text: "signin_with",
+          locale: "ar"
+        });
+      }
+    });
+  </script>
+</body>
+</html>
