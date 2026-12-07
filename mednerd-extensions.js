@@ -178,46 +178,128 @@
   /* ============ 4. الأدوات الـ 18 الاحترافية الكاملة ============ */
   const EXT_TOOLS = [
 
-    /* 1. MedTutor Pro Whiteboard — المدرس التفاعلي بالسبورة والصوت والحوار المباشر */
+ /* 1. MedTutor Pro Whiteboard v2 — سبورة رسم وكتابة حية + اختيار الصوت + أقلام تفاعلية */
     {
-      id: 'ext_medtutor', category: 'study', name: 'MedTutor Whiteboard', icon: 'fa-chalkboard-user', badge: 'مدرس تفاعلي',
-      desc: 'مدرس طبي تفاعلي بسبورة ذكية، تشغيل تلقائي بالصوت، سرعة متغيرة، أسئلة حية على كل شريحة، وتصدير PDF.',
-      keywords: 'tutor whiteboard teacher مدرس سبورة شرح تفاعلي درس صوت',
+      id: 'ext_medtutor', category: 'study', name: 'MedTutor Whiteboard', icon: 'fa-chalkboard-user', badge: 'مدرس وسبورة حية',
+      desc: 'مدرس طبي يرسم المخططات ويكتب الشرح حيّاً على السبورة مع اختيار الصوت، أقلام رسم يدوية، وأسئلة مباشرة.',
+      keywords: 'tutor whiteboard teacher draw voice مدرس سبورة رسم شرح تفاعلي صوت',
       customRender(root) {
-        let slides = [], idx = 0, typeTimer = null, autoPlay = false, rate = 1.0, topicName = '';
-        addCleanup(() => { clearInterval(typeTimer); autoPlay = false; });
+        let slides = [], idx = 0, typeTimer = null, drawTimer = null, autoPlay = false, rate = 1.0, topicName = '';
+        let voices = [], selectedVoiceURI = '';
+        addCleanup(() => { clearInterval(typeTimer); clearInterval(drawTimer); autoPlay = false; });
 
         root.innerHTML = `
           <div class="form-row">
-            <div><label class="form-label">موضوع الدرس الطبي:</label><input id="mtTopic" class="form-input" placeholder="مثال: آلية عمل مدرّات العروة (Loop Diuretics) أو فيزيولوجيا الكلية"></div>
+            <div><label class="form-label">موضوع الدرس الطبي:</label><input id="mtTopic" class="form-input" placeholder="مثال: آلية عمل مدرّات العروة (Loop Diuretics) أو دورة كريبس"></div>
             <div><label class="form-label">عدد الشرائح:</label><select id="mtCount" class="form-select"><option value="5">5 شرائح مركزة</option><option value="7">7 شرائح شاملة</option><option value="10">10 شرائح معمّقة</option></select></div>
             <div><label class="form-label">مستوى الشرح:</label><select id="mtLvl" class="form-select"><option value="طلاب طب — شامل ومتوازن">أكاديمي شامل</option><option value="مبسط جداً مع تشبيهات بصرية">مبسط للمبتدئين</option><option value="متقدم بمستوى USMLE والآليات الجزيئية">متقدم USMLE</option></select></div>
           </div>
           <div class="toolbar-actions">
-            <button id="mtStartBtn" class="btn-primary"><i class="fa-solid fa-chalkboard"></i> ابدأ الدرس على السبورة</button>
+            <button id="mtStartBtn" class="btn-primary"><i class="fa-solid fa-chalkboard"></i> ابدأ الدرس والرسم على السبورة</button>
           </div>
           <div id="mtArea"></div>`;
+
+        const loadVoices = () => {
+          try {
+            const all = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+            voices = all.filter(v => /^(ar|en)/i.test(v.lang)).sort((a, b) => (a.lang.startsWith('ar') ? -1 : 1));
+            if (!voices.length) voices = all;
+            const sel = root.querySelector('#mtVoiceSel');
+            if (sel && voices.length) {
+              sel.innerHTML = voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? 'selected' : ''}>${esc(v.name)} (${v.lang})</option>`).join('');
+              if (!selectedVoiceURI && voices[0]) selectedVoiceURI = voices[0].voiceURI;
+            }
+          } catch (_) {}
+        };
+        loadVoices();
+        if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
 
         const speak = (txt, onDone) => {
           try {
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(txt);
-            u.lang = /[\u0600-\u06FF]/.test(txt) ? 'ar-SA' : 'en-US';
+            const chosen = voices.find(v => v.voiceURI === selectedVoiceURI);
+            if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
+            else u.lang = /[\u0600-\u06FF]/.test(txt) ? 'ar-SA' : 'en-US';
             u.rate = rate;
             u.onend = () => { if (typeof onDone === 'function') onDone(); };
             window.speechSynthesis.speak(u);
           } catch (_) { if (typeof onDone === 'function') onDone(); }
         };
 
-        const exportFullLesson = () => {
-          const fullMd = `# درس السبورة: ${topicName}\n\n` + slides.map((s, i) =>
-            `## ${i + 1}. ${s.title}\n${s.content}\n${s.keyTerms ? `\n**المصطلحات المفتاحية:** ${s.keyTerms}\n` : ''}${s.pearl ? `\n> **لؤلؤة امتحانية:** ${s.pearl}\n` : ''}`
-          ).join('\n---\n');
-          if (typeof window.printMarkdownReport === 'function') window.printMarkdownReport('MedTutor - ' + topicName, md(fullMd));
+        // دالة الرسم التلقائي الحيّ على لوح Canvas
+        const animateDiagram = (canvas, diagram) => {
+          clearInterval(drawTimer);
+          const ctx = canvas.getContext('2d');
+          const W = canvas.width, H = canvas.height;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = '#0b1222';
+          ctx.fillRect(0, 0, W, H);
+          // شبكة سبورة خفيفة
+          ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          for (let y = 0; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+          const steps = (diagram && Array.isArray(diagram.nodes) && diagram.nodes.length) ? diagram.nodes.slice(0, 5) : [];
+          if (!steps.length) return;
+
+          const palette = ['#38bdf8', '#2dd4bf', '#fbbf24', '#f472b6', '#a78bfa'];
+          const boxW = Math.min(160, Math.floor((W - 60) / steps.length) - 22);
+          const gap = 22;
+          const totalW = steps.length * boxW + (steps.length - 1) * gap;
+          const startX = (W - totalW) / 2;
+          const cy = H / 2;
+          let stepIdx = 0;
+
+          const drawNode = i => {
+            const item = steps[i];
+            const label = typeof item === 'string' ? item : (item.label || '');
+            const sub = typeof item === 'object' ? (item.sub || '') : '';
+            const col = palette[i % palette.length];
+            const x = startX + i * (boxW + gap);
+            const y = cy - 42;
+
+            // رسم السهم من العقدة السابقة
+            if (i > 0) {
+              const prevX = x - gap;
+              ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+              ctx.beginPath(); ctx.moveTo(prevX + 2, cy); ctx.lineTo(x - 6, cy); ctx.stroke();
+              ctx.fillStyle = '#94a3b8';
+              ctx.beginPath(); ctx.moveTo(x - 2, cy); ctx.lineTo(x - 10, cy - 6); ctx.lineTo(x - 10, cy + 6); ctx.closePath(); ctx.fill();
+            }
+
+            // رسم الصندوق بتأثير الطباشير المضيء
+            ctx.save();
+            ctx.strokeStyle = col; ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(x, y, boxW, 84, 12); ctx.fill(); ctx.stroke();
+
+            // رقم الخطوة
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x + boxW / 2, y, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0b1222'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(String(i + 1), x + boxW / 2, y + 4);
+
+            // النص داخل الصندوق
+            ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12.5px Cairo, Inter, sans-serif';
+            ctx.fillText(label.slice(0, 20), x + boxW / 2, y + 38);
+            if (sub) {
+              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Cairo, Inter, sans-serif';
+              ctx.fillText(sub.slice(0, 22), x + boxW / 2, y + 60);
+            }
+            ctx.restore();
+          };
+
+          drawNode(0);
+          stepIdx = 1;
+          drawTimer = setInterval(() => {
+            if (stepIdx >= steps.length) { clearInterval(drawTimer); return; }
+            drawNode(stepIdx++);
+          }, 550);
         };
 
         const showSlide = i => {
-          clearInterval(typeTimer);
+          clearInterval(typeTimer); clearInterval(drawTimer);
           try { window.speechSynthesis.cancel(); } catch (_) {}
           idx = Math.max(0, Math.min(i, slides.length - 1));
           const s = slides[idx];
@@ -225,101 +307,112 @@
           area.innerHTML = `
             <div class="mt-stage">
               <div class="mt-head">
-                <span><i class="fa-solid fa-chalkboard-user" style="color:#38bdf8;"></i> الشريحة ${idx + 1} من ${slides.length}</span>
-                <div class="mt-dots">${slides.map((_, k) => `<button class="mt-dot ${k === idx ? 'active' : ''}" data-k="${k}" title="شريحة ${k + 1}"></button>`).join('')}</div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <select id="mtRate" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-size:12px;">
+                <span><i class="fa-solid fa-chalkboard-user" style="color:#38bdf8;"></i> الشريحة ${idx + 1} / ${slides.length}</span>
+                <div class="mt-dots">${slides.map((_, k) => `<button class="mt-dot ${k === idx ? 'active' : ''}" data-k="${k}"></button>`).join('')}</div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <select id="mtVoiceSel" style="max-width:170px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-size:11.5px;"></select>
+                  <select id="mtRate" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:3px 6px;font-size:11.5px;">
                     <option value="0.85" ${rate === 0.85 ? 'selected' : ''}>0.85x</option>
                     <option value="1" ${rate === 1 ? 'selected' : ''}>1.0x</option>
                     <option value="1.25" ${rate === 1.25 ? 'selected' : ''}>1.25x</option>
                     <option value="1.5" ${rate === 1.5 ? 'selected' : ''}>1.5x</option>
                   </select>
-                  <button id="mtPrint" class="btn-secondary" style="padding:4px 10px;font-size:12px;background:#1e293b;color:#f8fafc;border-color:#334155;"><i class="fa-solid fa-print"></i> PDF</button>
+                  <button id="mtSavePng" class="btn-secondary" style="padding:4px 9px;font-size:11.5px;background:#1e293b;color:#f8fafc;border-color:#334155;"><i class="fa-solid fa-image"></i> PNG</button>
                 </div>
               </div>
               <div class="mt-board">
-                <div>
-                  <div class="mt-title">${esc(s.title)}</div>
-                  <div id="mtTyped" class="mt-text"></div>
-                  ${s.keyTerms ? `<div style="margin-top:10px;font-size:12.5px;color:#93c5fd;"><b>مصطلحات مفتاحية:</b> ${esc(s.keyTerms)}</div>` : ''}
+                <div class="mt-title">${esc(s.title)}</div>
+                <div style="position:relative;margin-bottom:12px;">
+                  <canvas id="mtCanvas" width="820" height="210" style="width:100%;height:210px;border-radius:12px;border:1px solid #1e293b;cursor:crosshair;touch-action:none;display:block;"></canvas>
+                  <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                    <span style="font-size:11.5px;color:#94a3b8;">قلم السبورة:</span>
+                    <button class="mt-pen" data-c="#38bdf8" style="width:20px;height:20px;border-radius:50%;background:#38bdf8;border:2px solid #fff;cursor:pointer;"></button>
+                    <button class="mt-pen" data-c="#fbbf24" style="width:20px;height:20px;border-radius:50%;background:#fbbf24;border:2px solid transparent;cursor:pointer;"></button>
+                    <button class="mt-pen" data-c="#f43f5e" style="width:20px;height:20px;border-radius:50%;background:#f43f5e;border:2px solid transparent;cursor:pointer;"></button>
+                    <button class="mt-pen" data-c="#ffffff" style="width:20px;height:20px;border-radius:50%;background:#ffffff;border:2px solid transparent;cursor:pointer;"></button>
+                    <button id="mtRedraw" class="btn-secondary" style="padding:3px 9px;font-size:11px;background:#1e293b;color:#e2e8f0;border-color:#334155;"><i class="fa-solid fa-rotate-right"></i> إعادة الرسم</button>
+                  </div>
                 </div>
+                <div id="mtTyped" class="mt-text"></div>
                 ${s.pearl ? `<div class="mt-pearl"><i class="fa-solid fa-star"></i> لؤلؤة امتحانية: ${esc(s.pearl)}</div>` : ''}
               </div>
               <div class="mt-bar">
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button id="mtPrev" class="btn-secondary" style="padding:7px 14px;" ${idx === 0 ? 'disabled' : ''}>السابق</button>
                   <button id="mtNext" class="btn-primary" style="padding:7px 14px;" ${idx === slides.length - 1 ? 'disabled' : ''}>التالي</button>
-                  <button id="mtAuto" class="btn-secondary" style="padding:7px 14px;${autoPlay ? 'border-color:#2dd4bf;color:#0f766e;' : ''}"><i class="fa-solid ${autoPlay ? 'fa-pause' : 'fa-play'}"></i> ${autoPlay ? 'إيقاف التلقائي' : 'تشغيل تلقائي'}</button>
+                  <button id="mtAuto" class="btn-secondary" style="padding:7px 14px;"><i class="fa-solid ${autoPlay ? 'fa-pause' : 'fa-play'}"></i> ${autoPlay ? 'إيقاف التلقائي' : 'تشغيل تلقائي'}</button>
                 </div>
                 <div style="display:flex;gap:8px;">
                   <button id="mtSpeak" class="btn-secondary" style="padding:7px 14px;"><i class="fa-solid fa-volume-high"></i> استمع</button>
                   <button id="mtStopAudio" class="btn-secondary" style="padding:7px 12px;"><i class="fa-solid fa-volume-xmark"></i></button>
                 </div>
               </div>
-            </div>
-            <div class="mt-qa-box">
-              <div style="font-weight:800;font-size:13.5px;color:var(--petrol);margin-bottom:8px;"><i class="fa-solid fa-hand"></i> اسأل الأستاذ عن هذه الشريحة مباشرة:</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <input id="mtQInput" class="form-input" style="flex:1;min-width:200px;" placeholder="مثال: أعد شرح هذه النقطة بتبسيط أكثر أو أعطني مثالاً سريرياً...">
-                <button id="mtQSend" class="btn-primary" style="padding:9px 18px;">اسأل</button>
-                <button id="mtQuizBtn" class="btn-secondary" style="padding:9px 14px;">اختبرني في هذه الشريحة</button>
-              </div>
-              <div id="mtQOut" style="margin-top:10px;"></div>
             </div>`;
 
+          loadVoices();
+          const vSel = area.querySelector('#mtVoiceSel');
+          if (vSel) vSel.onchange = e => { selectedVoiceURI = e.target.value; };
+          area.querySelector('#mtRate').onchange = e => { rate = parseFloat(e.target.value) || 1; };
+
+          // تشغيل الرسم التلقائي + الرسم اليدوي بالماوس واللمس
+          const cv = area.querySelector('#mtCanvas');
+          const ctx = cv.getContext('2d');
+          animateDiagram(cv, s.diagram);
+
+          let penColor = '#38bdf8', drawing = false;
+          area.querySelectorAll('.mt-pen').forEach(b => b.onclick = () => {
+            penColor = b.dataset.c;
+            area.querySelectorAll('.mt-pen').forEach(x => x.style.borderColor = 'transparent');
+            b.style.borderColor = '#fff';
+          });
+          const getPos = e => {
+            const r = cv.getBoundingClientRect();
+            const pt = e.touches ? e.touches[0] : e;
+            return { x: (pt.clientX - r.left) * (cv.width / r.width), y: (pt.clientY - r.top) * (cv.height / r.height) };
+          };
+          const startDraw = e => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+          const moveDraw = e => { if (!drawing) return; const p = getPos(e); ctx.strokeStyle = penColor; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineTo(p.x, p.y); ctx.stroke(); };
+          const endDraw = () => { drawing = false; };
+          cv.addEventListener('mousedown', startDraw); cv.addEventListener('mousemove', moveDraw); window.addEventListener('mouseup', endDraw);
+          cv.addEventListener('touchstart', startDraw, { passive: true }); cv.addEventListener('touchmove', moveDraw, { passive: true }); cv.addEventListener('touchend', endDraw);
+          addCleanup(() => window.removeEventListener('mouseup', endDraw));
+
+          area.querySelector('#mtRedraw').onclick = () => animateDiagram(cv, s.diagram);
+          area.querySelector('#mtSavePng').onclick = () => {
+            const a = document.createElement('a'); a.download = `medtutor-slide-${idx + 1}.png`; a.href = cv.toDataURL('image/png'); a.click();
+          };
+
+          // الكتابة التدريجية على السبورة
           const el = area.querySelector('#mtTyped');
           const full = String(s.content || '');
           let pos = 0;
           typeTimer = setInterval(() => {
-            pos += 4;
+            pos += 3;
             el.innerHTML = esc(full.slice(0, pos)) + (pos < full.length ? '<span class="mt-cursor"></span>' : '');
             if (pos >= full.length) {
               clearInterval(typeTimer);
-              if (autoPlay) {
-                speak(s.title + '. ' + full, () => {
-                  if (autoPlay && idx < slides.length - 1) showSlide(idx + 1);
-                  else { autoPlay = false; }
-                });
-              }
+              if (autoPlay) speak(s.title + '. ' + full, () => { if (autoPlay && idx < slides.length - 1) showSlide(idx + 1); else autoPlay = false; });
             }
-          }, 16);
+          }, 18);
 
           area.querySelectorAll('.mt-dot').forEach(d => d.onclick = () => { autoPlay = false; showSlide(+d.dataset.k); });
-          area.querySelector('#mtRate').onchange = e => { rate = parseFloat(e.target.value) || 1; };
-          area.querySelector('#mtPrint').onclick = exportFullLesson;
           area.querySelector('#mtPrev').onclick = () => { autoPlay = false; showSlide(idx - 1); };
           area.querySelector('#mtNext').onclick = () => { autoPlay = false; showSlide(idx + 1); };
           area.querySelector('#mtSpeak').onclick = () => speak(s.title + '. ' + full);
           area.querySelector('#mtStopAudio').onclick = () => { autoPlay = false; try { window.speechSynthesis.cancel(); } catch (_) {} };
-          area.querySelector('#mtAuto').onclick = () => {
-            autoPlay = !autoPlay;
-            if (autoPlay) showSlide(idx);
-            else { try { window.speechSynthesis.cancel(); } catch (_) {} showSlide(idx); }
-          };
-
-          const askProf = async qText => {
-            const qOut = area.querySelector('#mtQOut');
-            qOut.innerHTML = '<div style="font-size:13px;color:var(--petrol);font-weight:700;">جارٍ إجابة الأستاذ...</div>';
-            try {
-              const ans = await askAI(`أنت أستاذ طب تشرح شريحة بعنوان "${s.title}" ضمن درس "${topicName}". أجب عن استفسار الطالب بدقة ووضوح.`, `محتوى الشريحة:\n${s.content}\n\nسؤال الطالب:\n${qText}`);
-              renderMDOut(qOut, ans, 'medtutor-qa');
-            } catch (e) { qOut.innerHTML = `<div class="error-alert">${esc(e.message)}</div>`; }
-          };
-          area.querySelector('#mtQSend').onclick = () => { const v = area.querySelector('#mtQInput').value.trim(); if (v) askProf(v); };
-          area.querySelector('#mtQuizBtn').onclick = () => askProf('اطرح عليّ سؤالين (MCQ) لاختبار فهمي لمحتوى هذه الشريحة مع الإجابة الصحيحة والتعليل.');
+          area.querySelector('#mtAuto').onclick = () => { autoPlay = !autoPlay; showSlide(idx); };
         };
 
         root.querySelector('#mtStartBtn').onclick = async () => {
           topicName = root.querySelector('#mtTopic').value.trim();
-          const count = root.querySelector('#mtCount').value;
-          const lvl = root.querySelector('#mtLvl').value;
+          const count = root.querySelector('#mtCount').value, lvl = root.querySelector('#mtLvl').value;
           if (!topicName) return;
           const btn = root.querySelector('#mtStartBtn');
-          btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span> جارٍ تحضير الدرس...';
+          btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span> جارٍ تحضير السبورة والمخططات...';
           autoPlay = false;
           try {
             const raw = await askAI(
-              `أنت أستاذ طب متميز تشرح على سبورة تفاعلية (${lvl}). قسّم الدرس إلى ${count} شرائح مترابطة. أخرج JSON فقط: {"slides":[{"title":"عنوان الشريحة","content":"شرح منظم في نقاط مرقمة واضح جداً (5-7 أسطر)","keyTerms":"3-4 مصطلحات إنجليزية","pearl":"لؤلؤة امتحانية عالية العائد"}]}`,
+              `أنت أستاذ طب تشرح وترسم على سبورة تفاعلية (${lvl}). قسّم الدرس إلى ${count} شرائح، ولكل شريحة مخطط رسم من 3 إلى 5 خطوات متسلسلة. أخرج JSON فقط: {"slides":[{"title":"عنوان الشريحة","diagram":{"nodes":[{"label":"خطوة مختصرة","sub":"تفصيل قصير"}]},"content":"شرح منظم في نقاط واضحة (4-6 أسطر)","pearl":"لؤلؤة امتحانية"}]}`,
               `الموضوع: ${topicName}`
             );
             slides = parseJSON(raw).slides || [];
@@ -327,11 +420,10 @@
             saveStat('tutorLessons');
             showSlide(0);
           } catch (e) { root.querySelector('#mtArea').innerHTML = `<div class="error-alert">${esc(e.message)}</div>`; }
-          finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-chalkboard"></i> ابدأ الدرس على السبورة'; }
+          finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-chalkboard"></i> ابدأ الدرس والرسم على السبورة'; }
         };
       }
     },
-
     /* 2. MindMap Studio Pro — خرائط ذهنية + حفظ PNG عالي الدقة + لمس + شرح العقد */
     {
       id: 'ext_mindmap', category: 'memory', name: 'MindMap Studio', icon: 'fa-sitemap', badge: 'خرائط ذهنية',
