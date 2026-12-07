@@ -198,7 +198,7 @@ html[lang="en"] *{font-family:'Inter','Cairo',sans-serif}
     <div class="hero-badges">
       <span class="hero-badge"><i class="fa-solid fa-graduation-cap"></i> مصمم لطلاب الطب والعلوم الصحية</span>
       <span class="hero-badge"><i class="fa-solid fa-shield-halved"></i> معالجة مباشرة من متصفحك (BYOK)</span>
-      <span class="hero-badge"><i class="fa-solid fa-user-slash"></i> بدون تسجيل حساب أو اشتراكات</span>
+      <span class="hero-badge"><i class="fa-solid fa-stethoscope"></i> تدريب سريري وامتحاني تفاعلي (OSCE &amp; MCQs)</span>
     </div>
     <svg class="ecg-line" viewBox="0 0 200 30" aria-hidden="true" focusable="false"><polyline points="0,15 55,15 62,15 68,4 75,26 82,15 100,15 108,10 116,15 200,15"/></svg>
     <h1 class="hero-title">Learn. Practice. Understand.</h1>
@@ -328,14 +328,24 @@ html[lang="en"] *{font-family:'Inter','Cairo',sans-serif}
 <footer>
   <div class="footer-content">
     <p style="font-weight:700;color:var(--petrol);font-size:16px;">MEDNERD · Learn. Practice. Understand.</p>
-    <a href="https://t.me/mednerd_M" target="_blank" rel="noopener noreferrer" class="btn-telegram"><i class="fa-brands fa-telegram"></i><span>انضم إلى قناة MEDNERD الرسمية على تيليجرام</span></a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <a href="https://wa.me/963944985480" target="_blank" rel="noopener noreferrer" class="btn-primary" style="background:#16a34a;padding:10px 18px;font-size:14px;">
+        <i class="fa-brands fa-whatsapp"></i><span>واتساب للتواصل والتفعيل</span>
+      </a>
+      <a href="https://t.me/mednerd_M" target="_blank" rel="noopener noreferrer" class="btn-telegram">
+        <i class="fa-brands fa-telegram"></i><span>قناة MEDNERD على تيليجرام</span>
+      </a>
+      <a href="https://www.instagram.com/med_nerd_at?avpt=aHNtdHlhZWR5N3M1&utm_source=qr" target="_blank" rel="noopener noreferrer" class="btn-primary" style="background:#e1306c;padding:10px 18px;font-size:14px;">
+        <i class="fa-brands fa-instagram"></i><span>إنستغرام</span>
+      </a>
+    </div>
     <p style="font-size:12.5px;color:var(--muted-text);margin-top:8px;">تنبيه تعليمي: جميع الأدوات مخصصة للأغراض التعليمية والتدريب الأكاديمي فقط، ولا تُعد بديلاً عن المراجع الطبية المعتمدة أو الإشراف السريري المؤهل. قد يخطئ النموذج، فتحقق دائماً من المراجع.</p>
   </div>
 </footer>
 <div class="dev-credit">Developed by Ahmad Al Shhada &amp; Tamim Al Ammari</div>
 
 <script>
-/* ============ 1. الإعدادات والحالة وهيكلية الربط مع Gemini API ============ */
+/* ============ 1. الإعدادات والحالة وهيكلية الربط مع Gemini API (بدون أي تعديل) ============ */
 const API_TEST_TIMEOUT_MS = 25000;
 const CONTENT_GENERATION_TIMEOUT_MS = 120000;
 
@@ -349,6 +359,8 @@ const GEMINI_CONFIG = {
   maxPdfPages: 25,
   maxFileSizeBytes: 12 * 1024 * 1024
 };
+
+const MAX_TEXT_CHARS = 85000;
 
 const APP_STATE = {
   currentCategory: 'all',
@@ -456,7 +468,7 @@ const TOOLS = [
       const system = `أنت أستاذ طب خبير في القياس والتقويم الطبي. حوّل محتوى المحاضرة إلى أسئلة وبطاقات دقيقة.
 1. النوع: (${v.type})، العدد: (${n})، الصعوبة: (${v.diff}).
 2. أبقِ المصطلحات الطبية بالإنجليزية بجانب السياق العربي.
-3. أظهر الإجابة الصحيحة والتفسير العلمي لكل سؤال.
+3. أظهر الإجابة الصحيحة مع التفسير العلمي، ووضّح باختصار سبب استبعاد الخيارات الخاطئة (Distractors) في أسئلة MCQs.
 4. ${v.strict ? 'التزم حصرياً بالنص المقدم ولا تضف أي معلومة من خارجه.' : 'اعتمد أساساً على النص، وأي إضافة خارجه ضعها تحت عنوان صريح: [معلومة إضافية خارج نص المحاضرة].'}`;
       return { system, parts: [{ text: `نص المحاضرة:\n\n${v.text}` }] };
     }
@@ -575,6 +587,9 @@ const TOOLS = [
       }
       if (v.raw) text += `=== [نص مضاف يدوياً] ===\n${v.raw}`;
       if (!text.trim()) throw new Error('لم يتم العثور على نص قابل للتحليل.');
+      if (text.length > MAX_TEXT_CHARS) {
+        text = text.slice(0, MAX_TEXT_CHARS) + '\n\n[تم اقتطاع بقية النص لتجاوز الحد الأقصى المسموح في الطلب الواحد]';
+      }
       const system = `أنت محلل محتوى أكاديمي طبي. نظّم المحاضرة في الأقسام التالية:
 1. العناوين والأفكار الأساسية.
 2. قاموس المصطلحات والتعريفات (مع المصطلح الإنجليزي).
@@ -592,7 +607,7 @@ ${v.strict ? 'وضع الالتزام بالمصدر مفعّل: لا تضف أ�
     keywords: 'anatomy vision structures nerves vessels تشريح تراكيب صور عظام عضلات',
     btn: ['fa-bone', 'شرح التركيب والعلاقات التشريحية'], loading: 'جارٍ إعداد الشرح التشريحي...',
     fields: [
-      { id: 'q', type: 'text', label: 'اسم التركيب التشريحي أو السؤال:', ph: 'مثال: Cavernous Sinus أو Brachial Plexus أو حدود القناة الأربية' },
+      { id: 'q', type: 'text', label: 'اسم التركيب التشريححي أو السؤال:', ph: 'مثال: Cavernous Sinus أو Brachial Plexus أو حدود القناة الأربية' },
       { id: 'img', type: 'file', accept: 'image/png,image/jpeg,image/webp', label: 'إرفاق صورة تشريحية (اختياري - PNG, JPG, WEBP):' }
     ],
     validate: (v, f) => !v.q && !f.img && 'يرجى إدخال اسم التركيب أو إرفاق صورة.',
@@ -625,10 +640,14 @@ async function gatherText(fileId, raw) {
   let t = '';
   const ex = await extractFile(fileId);
   if (ex) {
-    if (ex.type === 'image') throw new Error('هذا الحقل يقبل PDF نصياً أو TXT فقط.');
+    if (ex.type === 'image') throw new Error(trText('هذا الحقل يقبل PDF نصياً أو TXT فقط.'));
     t += ex.content + '\n';
   }
-  return (t + (raw || '')).trim();
+  let full = (t + (raw || '')).trim();
+  if (full.length > MAX_TEXT_CHARS) {
+    full = full.slice(0, MAX_TEXT_CHARS) + '\n\n[تم اقتطاع بقية النص لتجاوز الحد الأقصى المسموح في الطلب الواحد]';
+  }
+  return full;
 }
 
 const mk = o => ({
@@ -761,9 +780,9 @@ const NEW_TOOLS = [
     ph: ['قرارك في هذه المرحلة:', 'ماذا ستفعل؟'], finish: ['إنهاء ومناقشة قراراتي', 'أنهِ المحاكاة وناقش قراراتي وما كان يمكن تحسينه تعليمياً.'] }),
 
   mk({ id: 'miniosce', session: 1, category: 'osce', name: 'Mini-OSCE', icon: 'fa-clipboard-user', badge: 'OSCE',
-    desc: 'محطة OSCE قصيرة: تعليمات وسيناريو، تكتب خطواتك وإجاباتك، ثم تُقيَّم بقائمة معايير واضحة.',
+    desc: 'محطة OSCE قصيرة بمؤقت عدّ تنازلي فعلي: تعليمات وسيناريو، تكتب خطواتك وإجاباتك، ثم تُقيَّم بقائمة معايير واضحة.',
     keywords: 'osce station محطة اختبار سريري مهارات تقييم', btn: 'ابدأ المحطة', loading: 'جارٍ تجهيز المحطة...',
-    warn: 'التدريب نصي فقط، والمدة المختارة للتذكير ولا يوجد مؤقت تلقائي.',
+    warn: 'التدريب نصي فقط، ويبدأ المؤقت التنازلي تلقائياً عند عرض السيناريو.',
     fields: [[S('station', 'نوع المحطة:', ['أخذ قصة مرضية', 'فحص سريري', 'مهارات تواصل', 'تفسير نتائج', 'إجراء عملي (وصف خطوات)']), S('min', 'المدة (دقيقة):', ['5', '7', '10'])], T('topic', 'موضوع المحطة (اختياري):', 'مثال: ألم صدري')],
     sys: v => `أنت ممتحن OSCE (${v.station}، ${v.min} دقيقة). اعرض تعليمات الطالب وسيناريو مختصراً. لا تكشف قائمة المعايير. إن كانت المحطة تحتاج مريضاً فتقمّص دوره وأجب بحسب أسئلة الطالب فقط دون إعطاء معلومات لم يسأل عنها.`,
     msg: v => `الموضوع: ${v.topic || 'اختر موضوعاً شائعاً مناسباً'}`,
@@ -843,14 +862,14 @@ const EN_EXACT = {
   "مراجعة": "Review", "محتوى": "Content", "امتحانات": "Exams",
   "التحقق من المفتاح": "Verify key", "إرسال": "Send", "إغلاق": "Close",
   "تيليجرام": "Telegram", "جميع الأدوات": "All tools",
-  "تنزيل .md": "Download .md"
+  "تنزيل .md": "Download .md", "طباعة / PDF": "Print / PDF"
 };
 const EN_PAIRS = [
   ["اتصال مباشر من متصفحك إلى خوادم Google Gemini دون وسيط", "Direct connection from your browser to Google Gemini servers, no middleman"],
   ["فريق MEDNERD", "the MEDNERD team"],
   ["مصمم لطلاب الطب والعلوم الصحية", "Built for medical and health-science students"],
   ["معالجة مباشرة من متصفحك (BYOK)", "Processed directly in your browser (BYOK)"],
-  ["بدون تسجيل حساب أو اشتراكات", "No account or subscription needed"],
+  ["تدريب سريري وامتحاني تفاعلي (OSCE & MCQs)", "Interactive clinical & exam training (OSCE & MCQs)"],
   ["منظومة تعليمية طبية متكاملة تعمل بمفتاحك الشخصي لـ Gemini API. فكك الآليات الفيزيولوجية، حوّل محاضراتك وملفات PDF إلى اختبارات وبطاقات استذكار، وتدرّب سريرياً خطوة بخطوة.", "An integrated medical learning suite powered by your own Gemini API key. Break down physiological mechanisms, turn lectures and PDFs into quizzes and flashcards, and practise clinically step by step."],
   ["ابحث بالعربية أو الإنجليزية (مثال: Flashcards, ECG, تشريح, PDF)...", "Search in Arabic or English (e.g. Flashcards, ECG, anatomy, PDF)..."],
   ["ابحث عن أداة تعليمية", "Search for a learning tool"],
@@ -880,6 +899,7 @@ const EN_PAIRS = [
   ["أنت:", "You:"],
   ["المساعد التعليمي:", "Learning assistant:"],
   ["جارٍ التحليل والمعالجة...", "Analysing and processing..."],
+  ["جارٍ المعالجة...", "Processing..."],
   ["إلغاء الطلب", "Cancel request"],
   ["تم إلغاء الطلب بناءً على طلبك.", "The request was cancelled at your request."],
   ["لم يتم إدخال مفتاح API. أدخل مفتاحاً ثم اضغط «التحقق من المفتاح».", "No API key entered. Enter a key, then click \"Verify key\"."],
@@ -994,7 +1014,9 @@ const EN_PAIRS = [
   ["، بهدف تقديم تجربة تعليمية طبية ذكية تساعد الطلاب على الفهم والمراجعة والتفكير السريري.", ", aiming to provide an intelligent medical learning experience that helps students understand, review and think clinically."],
   ["دخول إلى المنصة", "Enter the platform"],
   ["تخطي المقدمة", "Skip intro"],
-  ["انضم إلى قناة MEDNERD الرسمية على تيليجرام", "Join the official MEDNERD Telegram channel"],
+  ["واتساب للتواصل والتفعيل", "WhatsApp Support & Activation"],
+  ["قناة MEDNERD على تيليجرام", "MEDNERD Telegram Channel"],
+  ["إنستغرام", "Instagram"],
   ["تنبيه تعليمي: جميع الأدوات مخصصة للأغراض التعليمية والتدريب الأكاديمي فقط، ولا تُعد بديلاً عن المراجع الطبية المعتمدة أو الإشراف السريري المؤهل. قد يخطئ النموذج، فتحقق دائماً من المراجع.", "Educational notice: all tools are for educational and academic training purposes only and are not a substitute for approved medical references or qualified clinical supervision. The model can make mistakes, so always verify against references."]
 ];
 const EN_SORTED = EN_PAIRS.slice().sort((a, b) => b[0].length - a[0].length);
@@ -1021,7 +1043,7 @@ const EN_TOOLS = {
   "meddetective": { "d": "Analyse symptoms and signs: differential diagnoses, supporting and opposing evidence, and discriminating tests, with limits of inference.", "l": ["Symptoms, signs and results:", "Age/sex/context (optional):"], "p": ["Write everything you have", "Example: 55-year-old male smoker"], "w": "An educational tool for diagnostic reasoning only; it is not a diagnosis for a real patient.", "ld": "Analysing the evidence...", "v": "Please enter symptoms or signs.", "b": "Analyse the evidence" },
   "medcase": { "d": "A staged clinical case in 7 steps from chief complaint to educational assessment, without revealing answers early.", "l": ["Specialty or system:", "Difficulty:"], "p": ["Example: respiratory system"], "o": { "level": ["Basic", "Intermediate", "Advanced"] }, "ld": "Preparing the case...", "b": "Start the case", "sp": ["Your response to the current stage:", "Write your questions or analysis..."], "fin": "Conclusion and assessment" },
   "timemachine": { "d": "Follow a teaching case over a timeline, make decisions at each stage, then discuss the educational consequences.", "l": ["Condition or disease:", "Difficulty:"], "p": ["Example: acute appendicitis"], "o": { "level": ["Basic", "Intermediate", "Advanced"] }, "w": "Educational simulation: the consequences shown are not a certain prediction of a real disease course.", "ld": "Preparing the simulation...", "v": "Please enter the condition or disease.", "b": "Start the timeline", "sp": ["Your decision at this stage:", "What will you do?"], "fin": "End and discuss my decisions" },
-  "miniosce": { "d": "A short OSCE station: instructions and a scenario, you write your steps and answers, then you are graded against clear criteria.", "l": ["Station type:", "Duration (minutes):", "Station topic (optional):"], "p": ["Example: chest pain"], "o": { "station": ["History taking", "Clinical examination", "Communication skills", "Interpreting results", "Practical procedure (describe steps)"] }, "w": "Text-only practice; the chosen duration is a reminder and there is no automatic timer.", "ld": "Preparing the station...", "b": "Start the station", "sp": ["Your steps or answers:", "Write what you would do or say..."], "fin": "End and grade by criteria" },
+  "miniosce": { "d": "A short OSCE station with a live countdown timer: instructions and a scenario, you write your steps and answers, then you are graded against clear criteria.", "l": ["Station type:", "Duration (minutes):", "Station topic (optional):"], "p": ["Example: chest pain"], "o": { "station": ["History taking", "Clinical examination", "Communication skills", "Interpreting results", "Practical procedure (describe steps)"] }, "w": "Text-only practice; the countdown timer starts automatically when the station begins.", "ld": "Preparing the station...", "b": "Start the station", "sp": ["Your steps or answers:", "Write what you would do or say..."], "fin": "End and grade by criteria" },
   "oscejudge": { "d": "Compare your steps against suitable station criteria: complete and missing items, score and improvement notes.", "l": ["Station:", "Your steps or answers:"], "p": ["Example: history taking for abdominal pain", "Write what you did or said in order"], "w": "Text-based assessment only: it does not analyse audio or video, and the criteria are general educational ones, not official.", "ld": "Assessing...", "v": "Please enter the station and your steps.", "b": "Assess my performance" },
   "smartlab": { "d": "Understand lab tests: what the test measures, what the result means, causes of high and low values, and the limits of interpretation.", "l": ["Test name:", "Value (optional):", "Unit (optional):", "Age/sex/context (optional):"], "p": ["Example: Serum Creatinine", "Example: 2.1", "Example: mg/dL", "Example: 40-year-old woman"], "w": "Lab interpretation depends on clinical context and the laboratory; for learning only, not a substitute for a doctor.", "ld": "Explaining the test...", "v": "Please enter the test name.", "b": "Explain the test" }
 };
@@ -1222,7 +1244,7 @@ function closeWelcomeModal() {
   maybeOpenProfile();
 }
 
-/* ============ 4. إدارة المفتاح وهيكلية الربط مع Gemini API ============ */
+/* ============ 4. إدارة المفتاح وهيكلية الربط مع Gemini API (بدون أي تعديل) ============ */
 function getActiveApiKey() {
   return cleanKey(APP_STATE.sessionOnlyKey || store.get('mednerd_gemini_key') || '');
 }
@@ -1459,7 +1481,6 @@ async function postGemini(apiKey, body, stage = 'generate', parent = null, ms = 
   let activeModel = primaryModel;
   let r = await sendWithModel(activeModel, ms);
 
-  // إذا كان النموذج المختار غير متاح لهذا المفتاح (404)، جرّب النماذج البديلة تلقائياً
   if (r.status === 404) {
     for (let i = 1; i < candidates.length; i++) {
       const elapsed = performance.now() - t0;
@@ -1616,7 +1637,7 @@ async function testApiConnection() {
   }
 }
 
-/* ============ 5. الاتصال الموحد بـ Gemini ============ */
+/* ============ 5. الاتصال الموحد بـ Gemini (بدون أي تعديل) ============ */
 async function callGeminiAPI({ systemInstruction, contents, generationConfig = {} }) {
   const apiKey = getActiveApiKey();
   if (!apiKey) {
@@ -1864,6 +1885,7 @@ function buildToolFormHTML(tool) {
 function openToolWorkspace(toolId) {
   const tool = TOOLS.find(t => t.id === toolId);
   if (!tool) return;
+  stopOsceTimer();
   APP_STATE.activeToolId = toolId;
   APP_STATE.lastRetryCallback = null;
   if (!(APP_STATE.session && APP_STATE.session.toolId === toolId)) APP_STATE.session = null;
@@ -1887,6 +1909,7 @@ function restoreSession(tool) {
 }
 
 function doCloseWorkspace() {
+  stopOsceTimer();
   cancelToolRequest();
   APP_STATE.session = null;
   APP_STATE.patientHistory = [];
@@ -1915,12 +1938,22 @@ function closeWorkspace(force) {
 
 function resetCurrentTool() {
   if (APP_STATE.isRequestInFlight) return;
+  stopOsceTimer();
   APP_STATE.session = null;
   APP_STATE.patientHistory = [];
   if (APP_STATE.activeToolId) openToolWorkspace(APP_STATE.activeToolId);
 }
 
-/* ============ 9ب. تصدير التقارير ============ */
+/* ============ 9ب. تصدير التقارير وطباعة PDF ============ */
+function printMarkdownReport(title, htmlContent) {
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) return;
+  w.document.write(`<!DOCTYPE html><html lang="${LANG}" dir="${LANG === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>body{font-family:Cairo,Inter,sans-serif;padding:32px;line-height:1.8;color:#17202a;max-width:820px;margin:auto}h1,h2,h3{color:#0e7490}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #cbd5e1;padding:8px 12px;text-align:start}th{background:#0e7490;color:#fff}blockquote{border-inline-start:4px solid #14532d;background:#f0fdf4;padding:10px 14px}</style></head><body><h1>MEDNERD AI — ${escapeHtml(title)}</h1>${htmlContent}<hr><p style="font-size:12px;color:#64748b">Generated by MEDNERD AI (Educational Use Only)</p></body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
+}
+
 function addExportBar(container, text, fileBase) {
   if (!container || !text) return;
   const bar = document.createElement('div');
@@ -1947,7 +1980,11 @@ function addExportBar(container, text, fileBase) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  bar.append(copy, dl);
+  const pr = document.createElement('button');
+  pr.className = 'btn-secondary';
+  pr.innerHTML = `<i class="fa-solid fa-print"></i> <span>${LANG === 'en' ? 'Print / PDF' : 'طباعة / PDF'}</span>`;
+  pr.onclick = () => printMarkdownReport(fileBase, renderSafeMarkdown(text));
+  bar.append(copy, dl, pr);
   container.appendChild(bar);
 }
 
@@ -2011,12 +2048,16 @@ function renderToolOutput(markdown, notice = '') {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  const pr = document.createElement('button');
+  pr.className = 'btn-secondary';
+  pr.innerHTML = `<i class="fa-solid fa-print"></i> <span>${trText('طباعة / PDF')}</span>`;
+  pr.onclick = () => printMarkdownReport(APP_STATE.activeToolId || 'Report', content.innerHTML);
   const clear = document.createElement('button');
   clear.className = 'btn-secondary';
   clear.style.cssText = 'border-color:var(--danger);color:var(--danger);';
   clear.innerHTML = `<i class="fa-solid fa-trash"></i> <span>${trText('مسح النتيجة')}</span>`;
   clear.onclick = () => { c.innerHTML = ''; };
-  actions.append(copy, dl, clear);
+  actions.append(copy, dl, pr, clear);
   box.appendChild(actions);
   c.appendChild(box);
 }
@@ -2193,7 +2234,7 @@ async function finishAndEvaluatePatientCase() {
   sendBtn.disabled = evalBtn.disabled = true;
   evalBtn.innerHTML = `<span class="loading-spinner" style="border-top-color:var(--dark-green);"></span> <span>${trText('جارٍ إعداد التقييم...')}</span>`;
 
-  const prompt = `[تقييم الأداء السريري النهائي]: انتهت المقابلة. بناءً على أسئلة الطالب أعلاه قدم تقييماً تعليمياً منظماً يشمل: 1) ملخص الحالة والتشخيص التفريقي التعليمي. 2) ما أحسن الطالب السؤال عنه. 3) العلامات المنذرة (Red Flags) التي أغفلها. 4) توجيهات لتطوير مهارة أخذ القصة المرضية.`;
+  const prompt = `[تقييم الأداء السريري النهائي]: انتهت المقابلة. بناءً على أسئلة الطالب أعلاه قدم تقييماً تعليمياً منظماً يشمل: 1) ملخص الحالة والتشخيص التفريقي التعليمي. 2) تقييم التزام الطالب بمنهجية تحليل الأعراض (SOCRATES / OPQRST) والتاريخ المرضي والدوائي والعائلي. 3) العلامات المنذرة (Red Flags) التي أغفلها. 4) توجيهات لتطوير مهارة أخذ القصة المرضية.`;
 
   try {
     const report = await callGeminiAPI({
@@ -2215,7 +2256,41 @@ async function finishAndEvaluatePatientCase() {
   }
 }
 
-/* ============ 12. الأدوات التفاعلية ============ */
+/* ============ 12. الأدوات التفاعلية ومؤقت OSCE ============ */
+let OSCE_TIMER_ID = null;
+
+function stopOsceTimer() {
+  if (OSCE_TIMER_ID) { clearInterval(OSCE_TIMER_ID); OSCE_TIMER_ID = null; }
+}
+
+function startOsceTimer(minutes) {
+  stopOsceTimer();
+  const host = $('sessChatLog');
+  if (!host) return;
+  let sec = (parseInt(minutes, 10) || 5) * 60;
+  const bar = document.createElement('div');
+  bar.id = 'osceTimerBar';
+  bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 14px;margin-bottom:10px;border-radius:10px;background:var(--petrol-soft);border:1px solid var(--border-color);font-weight:800;color:var(--petrol);font-size:14px;';
+  bar.innerHTML = `<span><i class="fa-solid fa-stopwatch"></i> ${LANG === 'en' ? 'OSCE Station Timer' : 'مؤقت محطة OSCE'}</span><span id="osceCountdown" dir="ltr">00:00</span>`;
+  host.parentElement.insertBefore(bar, host);
+
+  const renderTick = () => {
+    const el = $('osceCountdown');
+    if (!el) return stopOsceTimer();
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    el.textContent = `${m}:${s}`;
+    if (sec <= 60) bar.style.color = 'var(--danger)';
+    if (sec <= 0) {
+      stopOsceTimer();
+      el.textContent = LANG === 'en' ? 'Time up!' : 'انتهى الوقت!';
+    }
+    sec--;
+  };
+  renderTick();
+  OSCE_TIMER_ID = setInterval(renderTick, 1000);
+}
+
 function readFields(tool) {
   const v = {}, f = {};
   tool.fields.flat().forEach(fd => {
@@ -2276,6 +2351,7 @@ function renderSessionUI(tool, first) {
   const si = $('sessInput');
   if (si) si.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sessSend(); } });
   if (first) sessBubble('model', first);
+  if (tool.id === 'miniosce' && $('min')) startOsceTimer($('min').value);
 }
 
 function sessBubble(role, text) {
@@ -2296,7 +2372,13 @@ function sessBubble(role, text) {
 
 function sessLock(on) {
   APP_STATE.isRequestInFlight = on;
-  ['sessSendBtn', 'sessFinishBtn'].forEach(id => { const b = $(id); if (b) b.disabled = on; });
+  const sb = $('sessSendBtn'), fb = $('sessFinishBtn');
+  if (sb) {
+    sb.disabled = on;
+    if (on) { sb.dataset.orig = sb.innerHTML; sb.innerHTML = `<span class="loading-spinner"></span> <span>${trText('جارٍ المعالجة...')}</span>`; }
+    else if (sb.dataset.orig) sb.innerHTML = sb.dataset.orig;
+  }
+  if (fb) fb.disabled = on;
 }
 
 function sessError(prefix, e) {
@@ -2338,6 +2420,7 @@ async function sessFinish() {
   const ss = activeSession();
   const tool = TOOLS.find(t => t.id === APP_STATE.activeToolId);
   if (!ss || !tool || APP_STATE.isRequestInFlight) return;
+  stopOsceTimer();
   const pendingInput = $('sessInput') ? $('sessInput').value.trim() : '';
   sessLock(true);
   try {
@@ -2377,16 +2460,16 @@ function renderVideoLinks(output) {
   const box = document.createElement('div');
   box.className = 'ai-output-box';
   box.setAttribute('data-notr', '1');
+  box.style.cssText = 'display:grid;gap:10px;';
   list.forEach(x => {
-    const row = document.createElement('p');
     const a = document.createElement('a');
     a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.q.trim());
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.textContent = x.q.trim();
-    row.appendChild(a);
-    if (typeof x.why === 'string' && x.why.trim()) row.appendChild(document.createTextNode(' — ' + x.why.trim()));
-    box.appendChild(row);
+    a.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:12px;border:1px solid var(--border-color);background:var(--white);text-decoration:none;color:var(--dark-text);';
+    a.innerHTML = `<span style="font-weight:800;color:var(--petrol);"><i class="fa-brands fa-youtube" style="color:#dc2626;margin-inline-end:6px;"></i>${escapeHtml(x.q.trim())}</span>` +
+      (typeof x.why === 'string' && x.why.trim() ? `<span style="font-size:13px;color:var(--muted-text);">${escapeHtml(x.why.trim())}</span>` : '');
+    box.appendChild(a);
   });
   c.append(note, box);
 }
@@ -2469,8 +2552,13 @@ function deleteProfile() {
     }
   );
 }
-</script><script src="./mednerd-extensions.js"></script>  
+
+/* إتاحة نواة المنصة للملفات الإضافية */
+window.TOOLS = TOOLS;
+window.APP_STATE = APP_STATE;
+window.GEMINI_CONFIG = GEMINI_CONFIG;
 </script>
+<script src="./js/core/config.js"></script>
 <script src="./mednerd-extensions.js"></script>
 <script src="./mednerd-runner3d.js"></script>
 </body>
